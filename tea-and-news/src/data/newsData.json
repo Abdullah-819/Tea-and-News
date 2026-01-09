@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "title": "AI Revolutionizes Tech Industry",
+    "category": "Tech",
+    "image": "/assets/images/ai-news.jpg",
+    "summary": "Artificial Intelligence is transforming the way companies develop software and innovate products.",
+    "date": "2026-01-09"
+  },
+  {
+    "id": 2,
+    "title": "Top Gaming Laptops of 2026",
+    "category": "Gaming",
+    "image": "/assets/images/gaming-laptop.jpg",
+    "summary": "We review the best gaming laptops for performance, graphics, and portability this year.",
+    "date": "2026-01-08"
+  },
+  {
+    "id": 3,
+    "title": "Startup Funding Hits Record High",
+    "category": "Startups",
+    "image": "/assets/images/startup.jpg",
+    "summary": "Global startup funding has reached unprecedented levels, with tech leading the way.",
+    "date": "2026-01-07"
+  }
+]
