@@ -16,8 +16,14 @@ const Home = ({ category }) => {
       setVisibleCount(10);
 
       try {
-       const res = await fetch(
-  `/api/news?category=${category}`
+const isLocalhost =
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1";
+
+const res = await fetch(
+  isLocalhost
+    ? "/fallback.json"
+    : `/api/news?category=${category}`
 );
 
 
@@ -85,7 +91,6 @@ const Home = ({ category }) => {
           />
         ))}
       </div>
-
       {/* 🔽 Load More Button */}
       {visibleCount < allNews.length && (
         <div style={{ textAlign: "center", margin: "30px 0" }}>
@@ -104,5 +109,4 @@ const Home = ({ category }) => {
     </div>
   );
 };
-
 export default Home;

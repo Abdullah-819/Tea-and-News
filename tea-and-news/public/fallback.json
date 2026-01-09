@@ -1,0 +1,12 @@
+{
+  "articles": [
+    {
+      "title": "Local Development News",
+      "description": "This data is shown only during local development.",
+      "image": "https://via.placeholder.com/400x200?text=Local+News",
+      "publishedAt": "2026-01-01T10:00:00Z",
+      "source": { "name": "Local" },
+      "url": "#"
+    }
+  ]
+}
