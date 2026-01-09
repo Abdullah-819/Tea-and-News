@@ -1,7 +1,8 @@
 // api/news.js
-export default function handler(req, res) {
-  // Static fallback news (deployment-safe)
-  const data = {
+
+export default async function handler(req, res) {
+  // 🔹 Fallback data (always safe)
+  const fallbackData = {
     articles: [
       {
         title: "Tea and News launches modern React-based news platform",
@@ -26,5 +27,28 @@ export default function handler(req, res) {
     ]
   };
 
-  res.status(200).json(data);
+  // 🔹 If no API key → serve fallback
+  if (!process.env.GNEWS_API_KEY) {
+    return res.status(200).json(fallbackData);
+  }
+
+  try {
+    const response = await fetch(
+      "https://gnews.io/api/v4/top-headlines?lang=en&country=us&max=10&apikey=" +
+        process.env.GNEWS_API_KEY
+    );
+
+    const data = await response.json();
+
+    // 🔴 If API returns error or quota exceeded
+    if (!data.articles || data.errors) {
+      throw new Error("API limit or error");
+    }
+
+    // ✅ Real-time data
+    return res.status(200).json(data);
+  } catch (error) {
+    // 🟡 Silent fallback (no crash)
+    return res.status(200).json(fallbackData);
+  }
 }
