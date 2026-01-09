@@ -1,22 +1,23 @@
 // src/pages/Home.jsx
 import React, { useEffect, useState } from "react";
 import NewsCard from "../components/NewsCard";
+import ClipLoader from "react-spinners/ClipLoader";
 
 const Home = ({ category }) => {
-  const [news, setNews] = useState([]);
+  const [allNews, setAllNews] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const API_KEY = import.meta.env.VITE_GNEWS_API_KEY;
 
   useEffect(() => {
     const fetchNews = async () => {
       setLoading(true);
       setError("");
+      setVisibleCount(10);
 
       try {
         const res = await fetch(
-          `https://gnews.io/api/v4/top-headlines?category=${category}&lang=en&country=us&max=10&apikey=${API_KEY}`
+          `http://localhost:5000/api/news?category=${category}`
         );
 
         const data = await res.json();
@@ -25,7 +26,7 @@ const Home = ({ category }) => {
           throw new Error("No articles returned");
         }
 
-        setNews(data.articles);
+        setAllNews(data.articles);
       } catch (err) {
         console.error(err);
         setError("Failed to load news.");
@@ -35,16 +36,25 @@ const Home = ({ category }) => {
     };
 
     fetchNews();
-  }, [category]); // 🔑 refetch when category changes
+  }, [category]);
 
+  // 🔄 Loading spinner
   if (loading) {
     return (
-      <p style={{ textAlign: "center", marginTop: "50px" }}>
-        ☕ Brewing {category} news...
-      </p>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          height: "60vh"
+        }}
+      >
+        <ClipLoader color="#1a73e8" size={50} />
+      </div>
     );
   }
 
+  // ❌ Error state
   if (error) {
     return (
       <p style={{ textAlign: "center", marginTop: "50px", color: "red" }}>
@@ -53,12 +63,14 @@ const Home = ({ category }) => {
     );
   }
 
+  const visibleNews = allNews.slice(0, visibleCount);
+
   return (
     <div className="home">
       <h1>{category.toUpperCase()} News ☕📰</h1>
 
       <div className="news-grid">
-        {news.map((item, index) => (
+        {visibleNews.map((item, index) => (
           <NewsCard
             key={index}
             news={{
@@ -72,6 +84,22 @@ const Home = ({ category }) => {
           />
         ))}
       </div>
+
+      {/* 🔽 Load More Button */}
+      {visibleCount < allNews.length && (
+        <div style={{ textAlign: "center", margin: "30px 0" }}>
+          <button
+            onClick={() => setVisibleCount((prev) => prev + 10)}
+            style={{
+              padding: "10px 20px",
+              fontSize: "16px",
+              cursor: "pointer"
+            }}
+          >
+            Load More
+          </button>
+        </div>
+      )}
     </div>
   );
 };

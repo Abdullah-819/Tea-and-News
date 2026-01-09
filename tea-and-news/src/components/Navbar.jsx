@@ -1,6 +1,7 @@
 // src/components/Navbar.jsx
 import React from "react";
 import { Link } from "react-router-dom";
+import logo from "../assets/images/logo.png";
 
 const Navbar = ({ onCategoryChange, activeCategory = "technology" }) => {
   const categories = [
@@ -13,10 +14,14 @@ const Navbar = ({ onCategoryChange, activeCategory = "technology" }) => {
 
   return (
     <nav className="navbar">
-      {/* Logo / Brand */}
+      {/* Logo */}
       <div className="logo">
         <Link to="/" onClick={() => onCategoryChange("technology")}>
-          Tea and News ☕📰
+          <img
+            src={logo}
+            alt="Tea and News Logo"
+            style={{ height: "40px", objectFit: "contain" }}
+          />
         </Link>
       </div>
 
