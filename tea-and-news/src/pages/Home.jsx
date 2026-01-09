@@ -16,9 +16,10 @@ const Home = ({ category }) => {
       setVisibleCount(10);
 
       try {
-        const res = await fetch(
-          `http://localhost:5000/api/news?category=${category}`
-        );
+       const res = await fetch(
+  `/api/news?category=${category}`
+);
+
 
         const data = await res.json();
 
