@@ -12,7 +12,9 @@ const Navbar = ({
   onExitLive
 }) => {
   const [filterOpen, setFilterOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // 🍔 hamburger
   const filterRef = useRef(null);
+  const menuRef = useRef(null);
   const navigate = useNavigate();
 
   const categories = [
@@ -33,11 +35,17 @@ const Navbar = ({
   const activeCountryObj =
     countries.find((c) => c.code === activeCountry) || countries[0];
 
-  // 🔒 Close dropdown on outside click
+  // 🔒 Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (filterRef.current && !filterRef.current.contains(e.target)) {
+      if (
+        filterRef.current &&
+        !filterRef.current.contains(e.target)
+      ) {
         setFilterOpen(false);
+      }
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -58,11 +66,11 @@ const Navbar = ({
         </Link>
       </div>
 
-      {/* 🟡 LIVE MODE NAVBAR */}
+      {/* 🟡 LIVE MODE */}
       {isLiveMode ? (
         <div className="live-nav-only">
           <button
-            className="back-to-news-btn"
+            className="back-to-news-btn active"
             onClick={onExitLive}
           >
             ← Back to News
@@ -70,8 +78,16 @@ const Navbar = ({
         </div>
       ) : (
         <>
-          {/* Categories */}
-          <ul className="nav-links">
+          {/* 🍔 Hamburger (mobile only) */}
+          <button
+            className="hamburger-btn"
+            onClick={() => setMenuOpen((p) => !p)}
+          >
+            ☰
+          </button>
+
+          {/* Desktop Categories */}
+          <ul className="nav-links desktop-only">
             {categories.map((cat) => (
               <li key={cat}>
                 <button
@@ -84,18 +100,17 @@ const Navbar = ({
             ))}
           </ul>
 
-          {/* 🌍 Filter Dropdown */}
-          <div className="filter-wrapper" ref={filterRef}>
+          {/* Desktop Filter */}
+          <div className="filter-wrapper desktop-only" ref={filterRef}>
             <button
               className="filter-btn"
-              onClick={() => setFilterOpen((prev) => !prev)}
+              onClick={() => setFilterOpen((p) => !p)}
             >
               {activeCountryObj.label} ▾
             </button>
 
             {filterOpen && (
               <div className="filter-dropdown">
-                {/* 🔴 LIVE NEWS */}
                 <button
                   className="filter-item live-item"
                   onClick={() => {
@@ -108,7 +123,6 @@ const Navbar = ({
 
                 <div className="filter-divider" />
 
-                {/* 🌍 Countries */}
                 {countries.map((c) => (
                   <button
                     key={c.code}
@@ -126,6 +140,47 @@ const Navbar = ({
               </div>
             )}
           </div>
+
+          {/* 🍔 Mobile Menu */}
+          {menuOpen && (
+            <div className="mobile-menu" ref={menuRef}>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => {
+                    onCategoryChange(cat);
+                    setMenuOpen(false);
+                  }}
+                >
+                  {cat.toUpperCase()}
+                </button>
+              ))}
+
+              <div className="filter-divider" />
+
+              <button
+                className="live-item"
+                onClick={() => {
+                  navigate("/live");
+                  setMenuOpen(false);
+                }}
+              >
+                🔴 LIVE News
+              </button>
+
+              {countries.map((c) => (
+                <button
+                  key={c.code}
+                  onClick={() => {
+                    onCountryChange(c.code);
+                    setMenuOpen(false);
+                  }}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
     </nav>

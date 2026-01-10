@@ -391,3 +391,128 @@ button {
     padding: 6px 12px;
   }
 }
+
+/* ===============================
+   MOBILE NAVBAR CATEGORY FIX
+================================ */
+
+/* Navbar container */
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* Category buttons container */
+.nav-links {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;          /* ✅ allow horizontal scroll */
+  white-space: nowrap;       /* ✅ keep buttons in one line */
+  scrollbar-width: none;     /* Firefox */
+}
+
+/* Hide scrollbar (Chrome, Edge, Safari) */
+.nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+/* Category buttons */
+.nav-links button {
+  flex-shrink: 0;            /* ✅ prevent shrinking */
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+/* Mobile-specific tweaks */
+@media (max-width: 768px) {
+  .navbar {
+    flex-wrap: nowrap;       /* ✅ prevent wrapping */
+  }
+
+  .nav-links {
+    max-width: 100%;
+  }
+}
+/* ===============================
+   HAMBURGER RESPONSIVE FIX
+================================ */
+
+/* Hide hamburger on desktop */
+.hamburger-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  font-size: 26px;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Desktop-only elements */
+.desktop-only {
+  display: flex;
+}
+
+/* ===============================
+   MOBILE VIEW
+================================ */
+@media (max-width: 768px) {
+  /* Show hamburger */
+  .hamburger-btn {
+    display: block;
+  }
+
+  /* Hide desktop nav items */
+  .desktop-only {
+    display: none;
+  }
+
+  /* Mobile dropdown menu */
+  .mobile-menu {
+    position: absolute;
+    top: 64px;
+    right: 12px;
+    background: #121212;
+    border-radius: 12px;
+    padding: 12px;
+    width: 220px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 2000;
+    animation: slideDown 0.25s ease;
+  }
+
+  .mobile-menu button {
+    background: transparent;
+    border: none;
+    color: #fff;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .mobile-menu button:hover {
+    background: rgba(255, 204, 0, 0.12);
+    color: #ffcc00;
+  }
+}
+
+/* ===============================
+   ANIMATION
+================================ */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
