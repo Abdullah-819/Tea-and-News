@@ -22,12 +22,6 @@ app.use(express.json());
 const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
 const PER_SOURCE_LIMIT = 7;
 
-// Source priority (higher = more important)
-const SOURCE_PRIORITY = {
-  gnews: 3,
-  newsdata: 2
-};
-
 // ================= CACHE =================
 const cache = {}; // { category: { timestamp, articles, meta } }
 
@@ -54,9 +48,20 @@ const normalizeArticle = (article, sourceKey) => ({
   source: {
     name: article.source?.name || article.source_id || sourceKey
   },
-  url: article.url || article.link,
-  _sourceKey: sourceKey // internal use for ranking
+  url: article.url || article.link
 });
+
+// Detect quota / rate limit errors
+const isQuotaError = (err) => {
+  const msg =
+    err?.response?.data?.errors ||
+    err?.response?.data?.message ||
+    err.message;
+  return (
+    msg &&
+    JSON.stringify(msg).toLowerCase().includes("limit")
+  );
+};
 
 // ================= ROUTES =================
 app.get("/", (req, res) => {
@@ -78,34 +83,45 @@ app.get("/api/news", async (req, res) => {
     });
   }
 
-  console.log("📰 Fetching fresh news:", category);
+  console.log("📰 Fetching fresh news with failover:", category);
 
-  try {
-    const requests = [];
-    const sourcesUsed = [];
+  let articles = [];
+  let providerUsed = null;
 
-    // ===== GNEWS =====
-    if (process.env.GNEWS_API_KEY) {
-      sourcesUsed.push("gnews");
-      requests.push(
-        axios.get("https://gnews.io/api/v4/top-headlines", {
+  // ================= 1️⃣ TRY GNEWS =================
+  if (process.env.GNEWS_API_KEY) {
+    try {
+      console.log("➡️ Trying GNews");
+      const res = await axios.get(
+        "https://gnews.io/api/v4/top-headlines",
+        {
           params: {
             category,
             lang: "en",
             country: "us",
             max: PER_SOURCE_LIMIT,
             apikey: process.env.GNEWS_API_KEY
-          },
-          headers: { "User-Agent": "TeaAndNews/1.0" }
-        })
+          }
+        }
       );
-    }
 
-    // ===== NEWSDATA.IO =====
-    if (process.env.NEWSDATA_API_KEY) {
-      sourcesUsed.push("newsdata");
-      requests.push(
-        axios.get("https://newsdata.io/api/1/news", {
+      articles = res.data.articles.map((a) =>
+        normalizeArticle(a, "gnews")
+      );
+      providerUsed = "gnews";
+    } catch (err) {
+      console.warn("⚠️ GNews failed");
+      if (!isQuotaError(err)) console.error(err.message);
+    }
+  }
+
+  // ================= 2️⃣ TRY NEWSDATA =================
+  if (!articles.length && process.env.NEWSDATA_API_KEY) {
+    try {
+      console.log("➡️ Trying NewsData");
+      const res = await axios.get(
+        "https://newsdata.io/api/1/news",
+        {
           params: {
             category,
             language: "en",
@@ -113,82 +129,50 @@ app.get("/api/news", async (req, res) => {
             size: PER_SOURCE_LIMIT,
             apikey: process.env.NEWSDATA_API_KEY
           }
-        })
+        }
       );
-    }
 
-    const responses = await Promise.allSettled(requests);
-
-    let articles = [];
-
-    responses.forEach((result, index) => {
-      if (result.status === "fulfilled") {
-        const data = result.value.data;
-        const sourceKey = sourcesUsed[index];
-        const sourceArticles = data.articles || data.results || [];
-        articles.push(
-          ...sourceArticles.map((a) => normalizeArticle(a, sourceKey))
-        );
-      }
-    });
-
-    if (!articles.length) {
-      throw new Error("No articles from any provider");
-    }
-
-    // 🔹 Deduplicate (title + url)
-    const uniqueMap = new Map();
-    articles.forEach((a) => {
-      const key = `${a.title}-${a.url}`;
-      if (!uniqueMap.has(key)) uniqueMap.set(key, a);
-    });
-
-    let uniqueArticles = Array.from(uniqueMap.values());
-
-    // 🔹 Intelligent ranking
-    uniqueArticles.sort((a, b) => {
-      const timeDiff =
-        new Date(b.publishedAt) - new Date(a.publishedAt);
-      if (timeDiff !== 0) return timeDiff;
-
-      return (
-        (SOURCE_PRIORITY[b._sourceKey] || 0) -
-        (SOURCE_PRIORITY[a._sourceKey] || 0)
+      articles = res.data.results.map((a) =>
+        normalizeArticle(a, "newsdata")
       );
-    });
+      providerUsed = "newsdata";
+    } catch (err) {
+      console.warn("⚠️ NewsData failed");
+      if (!isQuotaError(err)) console.error(err.message);
+    }
+  }
 
-    // 🔹 Remove internal field
-    uniqueArticles = uniqueArticles.map(({ _sourceKey, ...rest }) => rest);
-
-    const meta = {
-      category,
-      totalArticles: uniqueArticles.length,
-      sourcesUsed,
-      cached: false,
-      lastUpdated: new Date().toISOString()
-    };
-
-    // 🔹 Cache result
-    cache[category] = {
-      timestamp: Date.now(),
-      articles: uniqueArticles,
-      meta
-    };
-
-    return res.json({ meta, articles: uniqueArticles });
-  } catch (error) {
-    console.error("❌ Multi-source fetch failed — serving fallback");
+  // ================= FALLBACK =================
+  if (!articles.length) {
+    console.error("❌ All APIs failed — serving fallback");
     return res.json({
       meta: {
         category,
         totalArticles: fallbackData?.articles?.length || 0,
-        sourcesUsed: [],
+        providerUsed: "fallback",
         cached: false,
         lastUpdated: new Date().toISOString()
       },
       articles: fallbackData?.articles || []
     });
   }
+
+  // ================= CACHE + RESPONSE =================
+  const meta = {
+    category,
+    totalArticles: articles.length,
+    providerUsed,
+    cached: false,
+    lastUpdated: new Date().toISOString()
+  };
+
+  cache[category] = {
+    timestamp: Date.now(),
+    articles,
+    meta
+  };
+
+  return res.json({ meta, articles });
 });
 
 // ================= START =================
