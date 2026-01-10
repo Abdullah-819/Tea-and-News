@@ -18,7 +18,20 @@ const PORT = 5000;
 app.use(cors());
 app.use(express.json());
 
-// 🔹 Load fallback news
+// ================= CONFIG =================
+const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
+const PER_SOURCE_LIMIT = 7;
+
+// Source priority (higher = more important)
+const SOURCE_PRIORITY = {
+  gnews: 3,
+  newsdata: 2
+};
+
+// ================= CACHE =================
+const cache = {}; // { category: { timestamp, articles, meta } }
+
+// ================= FALLBACK =================
 const fallbackPath = path.join(__dirname, "fallbackNews.json");
 let fallbackData = null;
 
@@ -29,45 +42,156 @@ try {
   console.error("❌ Failed to load fallbackNews.json", err);
 }
 
-// Health check
+// ================= HELPERS =================
+const normalizeArticle = (article, sourceKey) => ({
+  title: article.title,
+  description: article.description || article.content || "",
+  image:
+    article.image ||
+    article.image_url ||
+    "https://images.unsplash.com/photo-1522199710521-72d69614c702",
+  publishedAt: article.publishedAt || article.pubDate || new Date().toISOString(),
+  source: {
+    name: article.source?.name || article.source_id || sourceKey
+  },
+  url: article.url || article.link,
+  _sourceKey: sourceKey // internal use for ranking
+});
+
+// ================= ROUTES =================
 app.get("/", (req, res) => {
   res.send("Tea and News backend is running ☕📰");
 });
 
-// ✅ REAL NEWS ENDPOINT
 app.get("/api/news", async (req, res) => {
   const category = req.query.category || "technology";
 
-  // 🔴 If API key missing → fallback
-  if (!process.env.GNEWS_API_KEY) {
-    console.log("⚠️ GNEWS_API_KEY missing — serving fallback");
-    return res.json(fallbackData);
+  // 🔹 Serve from cache
+  if (
+    cache[category] &&
+    Date.now() - cache[category].timestamp < CACHE_DURATION
+  ) {
+    console.log("⚡ Serving cached news:", category);
+    return res.json({
+      meta: { ...cache[category].meta, cached: true },
+      articles: cache[category].articles
+    });
   }
 
+  console.log("📰 Fetching fresh news:", category);
+
   try {
-    const apiUrl = `https://gnews.io/api/v4/top-headlines?category=${category}&lang=en&country=us&max=10&apikey=${process.env.GNEWS_API_KEY}`;
+    const requests = [];
+    const sourcesUsed = [];
 
-    console.log("📰 Fetching real GNews data:", category);
+    // ===== GNEWS =====
+    if (process.env.GNEWS_API_KEY) {
+      sourcesUsed.push("gnews");
+      requests.push(
+        axios.get("https://gnews.io/api/v4/top-headlines", {
+          params: {
+            category,
+            lang: "en",
+            country: "us",
+            max: PER_SOURCE_LIMIT,
+            apikey: process.env.GNEWS_API_KEY
+          },
+          headers: { "User-Agent": "TeaAndNews/1.0" }
+        })
+      );
+    }
 
-    const response = await axios.get(apiUrl, {
-      headers: {
-        "User-Agent": "TeaAndNews/1.0",
-        "Accept": "application/json"
+    // ===== NEWSDATA.IO =====
+    if (process.env.NEWSDATA_API_KEY) {
+      sourcesUsed.push("newsdata");
+      requests.push(
+        axios.get("https://newsdata.io/api/1/news", {
+          params: {
+            category,
+            language: "en",
+            country: "us",
+            size: PER_SOURCE_LIMIT,
+            apikey: process.env.NEWSDATA_API_KEY
+          }
+        })
+      );
+    }
+
+    const responses = await Promise.allSettled(requests);
+
+    let articles = [];
+
+    responses.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        const data = result.value.data;
+        const sourceKey = sourcesUsed[index];
+        const sourceArticles = data.articles || data.results || [];
+        articles.push(
+          ...sourceArticles.map((a) => normalizeArticle(a, sourceKey))
+        );
       }
     });
 
-    if (!response.data.articles) {
-      throw new Error("Invalid GNews response");
+    if (!articles.length) {
+      throw new Error("No articles from any provider");
     }
 
-    return res.json(response.data);
+    // 🔹 Deduplicate (title + url)
+    const uniqueMap = new Map();
+    articles.forEach((a) => {
+      const key = `${a.title}-${a.url}`;
+      if (!uniqueMap.has(key)) uniqueMap.set(key, a);
+    });
+
+    let uniqueArticles = Array.from(uniqueMap.values());
+
+    // 🔹 Intelligent ranking
+    uniqueArticles.sort((a, b) => {
+      const timeDiff =
+        new Date(b.publishedAt) - new Date(a.publishedAt);
+      if (timeDiff !== 0) return timeDiff;
+
+      return (
+        (SOURCE_PRIORITY[b._sourceKey] || 0) -
+        (SOURCE_PRIORITY[a._sourceKey] || 0)
+      );
+    });
+
+    // 🔹 Remove internal field
+    uniqueArticles = uniqueArticles.map(({ _sourceKey, ...rest }) => rest);
+
+    const meta = {
+      category,
+      totalArticles: uniqueArticles.length,
+      sourcesUsed,
+      cached: false,
+      lastUpdated: new Date().toISOString()
+    };
+
+    // 🔹 Cache result
+    cache[category] = {
+      timestamp: Date.now(),
+      articles: uniqueArticles,
+      meta
+    };
+
+    return res.json({ meta, articles: uniqueArticles });
   } catch (error) {
-    console.error("❌ GNews fetch failed — serving fallback");
-    return res.json(fallbackData);
+    console.error("❌ Multi-source fetch failed — serving fallback");
+    return res.json({
+      meta: {
+        category,
+        totalArticles: fallbackData?.articles?.length || 0,
+        sourcesUsed: [],
+        cached: false,
+        lastUpdated: new Date().toISOString()
+      },
+      articles: fallbackData?.articles || []
+    });
   }
 });
 
-// Start server
+// ================= START =================
 app.listen(PORT, () => {
   console.log(`🚀 BACKEND running at http://localhost:${PORT}`);
 });

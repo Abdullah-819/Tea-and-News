@@ -1,7 +1,7 @@
 // src/App.jsx
 import React, { useState, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import ClipLoader from "react-spinners/ClipLoader";
+import { PacmanLoader } from "react-spinners";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -19,48 +19,49 @@ function App() {
   // 🔹 App-level loading state
   const [appLoading, setAppLoading] = useState(true);
 
-  // 🔹 Simulate initial app loading
+  // 🔹 App bootstrap loader (runs ONCE)
   useEffect(() => {
     const timer = setTimeout(() => {
       setAppLoading(false);
-    }, 1200); // 1.2s loader (smooth UX)
+    }, 1200); // 1.2s loader (premium feel)
 
     return () => clearTimeout(timer);
   }, []);
 
-  // 🔄 App-level Loader
-  if (appLoading) {
-    return (
-      <div
-        style={{
-          height: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center"
-        }}
-      >
-        <ClipLoader size={60} color="#1a73e8" />
-      </div>
-    );
-  }
+  //  App-level Pacman Loader
+if (appLoading) {
+  return (
+    <div
+      style={{
+        height: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        background: "radial-gradient(circle at center, #1a1a1a, #0e0e0e)"
+      }}
+    >
+      <PacmanLoader
+        size={32}                 
+        color="#ffcc00"      
+        speedMultiplier={3.4}   
+        aria-label="App is loading"
+      />
+    </div>
+  );
+}
+
 
   return (
     <Router>
       <div className="app">
-        {/* Navbar with active category */}
         <Navbar
           onCategoryChange={setCategory}
           activeCategory={category}
         />
 
         <Routes>
-          {/* Home uses real-time category */}
           <Route path="/" element={<Home category={category} />} />
-
-          {/* Optional dynamic category route (future use) */}
           <Route path="/category/:name" element={<Category />} />
-
-          {/* Article page */}
           <Route path="/article/:id" element={<Article />} />
         </Routes>
 

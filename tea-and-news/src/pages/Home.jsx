@@ -16,7 +16,6 @@ const Home = ({ category }) => {
       setVisibleCount(10);
 
       try {
-        // ✅ ALWAYS use backend API
         const res = await fetch(`/api/news?category=${category}`);
 
         if (!res.ok) {
@@ -41,7 +40,7 @@ const Home = ({ category }) => {
     fetchNews();
   }, [category]);
 
-  // 🔄 Loading spinner
+  // 🔄 Light page loader (NOT app loader)
   if (loading) {
     return (
       <div
@@ -49,10 +48,10 @@ const Home = ({ category }) => {
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          height: "60vh"
+          height: "40vh"
         }}
       >
-        <ClipLoader color="#1a73e8" size={50} />
+        <ClipLoader color="#1a73e8" size={40} />
       </div>
     );
   }
