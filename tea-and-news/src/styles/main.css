@@ -17,13 +17,11 @@ body {
 .navbar {
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(10px);
-
   color: #fff;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-
   padding: 12px 16px;
 }
 
@@ -317,10 +315,6 @@ button {
 ================================ */
 
 /* Navbar should be on top */
-.navbar {
-  position: relative;
-  z-index: 1000;
-}
 
 /* Dropdown must be ABOVE cards */
 .filter-dropdown {
@@ -392,40 +386,35 @@ button {
   }
 }
 
-/* ===============================
-   MOBILE NAVBAR CATEGORY FIX
-================================ */
-
 /* Navbar container */
 .navbar {
+  position: sticky;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  overflow: hidden;
+  background: rgba(18, 18, 18, 0.95);
+  backdrop-filter: blur(10px);
+  z-index: 1000;
 }
 
-/* Category buttons container */
 .nav-links {
   display: flex;
   gap: 8px;
-  overflow-x: auto;          /* ✅ allow horizontal scroll */
-  white-space: nowrap;       /* ✅ keep buttons in one line */
-  scrollbar-width: none;     /* Firefox */
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
 }
 
-/* Hide scrollbar (Chrome, Edge, Safari) */
 .nav-links::-webkit-scrollbar {
   display: none;
 }
-
-/* Category buttons */
 .nav-links button {
-  flex-shrink: 0;            /* ✅ prevent shrinking */
+  flex-shrink: 0;
   padding: 6px 12px;
   font-size: 13px;
   border-radius: 8px;
 }
-
 /* Mobile-specific tweaks */
 @media (max-width: 768px) {
   .navbar {
@@ -448,43 +437,34 @@ button {
   font-size: 26px;
   color: #fff;
   cursor: pointer;
+  z-index: 1100;
 }
 
-/* Desktop-only elements */
 .desktop-only {
   display: flex;
 }
-
-/* ===============================
-   MOBILE VIEW
-================================ */
 @media (max-width: 768px) {
-  /* Show hamburger */
   .hamburger-btn {
     display: block;
   }
-
-  /* Hide desktop nav items */
   .desktop-only {
     display: none;
   }
-
-  /* Mobile dropdown menu */
-  .mobile-menu {
-    position: absolute;
-    top: 64px;
-    right: 12px;
-    background: #121212;
-    border-radius: 12px;
-    padding: 12px;
-    width: 220px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    z-index: 2000;
-    animation: slideDown 0.25s ease;
-  }
+ .mobile-menu {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  background: #121212;
+  border-radius: 12px;
+  padding: 12px;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  z-index: 1200;
+  animation: slideDown 0.25s ease;
+}
 
   .mobile-menu button {
     background: transparent;
@@ -516,28 +496,18 @@ button {
     transform: translateY(0);
   }
 }
-.navbar {
-  position: sticky;          /* stays visible while scrolling */
-  top: 0;
-  z-index: 3000;             /* higher than cards */
-  background: rgba(18, 18, 18, 0.95);
-  backdrop-filter: blur(10px);
-}
 
-/* Hamburger button priority */
-.hamburger-btn {
-  position: relative;
-  z-index: 3100;             /* above cards */
-}
-
-/* Mobile menu must overlay everything */
-.mobile-menu {
-  z-index: 3200;
-}
-
-/* Prevent cards from overlapping navbar */
+/* Ensure cards never block navbar */
 .news-grid,
-.live-grid {
+.live-grid,
+.news-card,
+.live-card {
   position: relative;
   z-index: 1;
+}
+
+/* Mobile menu overlay must accept clicks */
+.mobile-menu {
+  pointer-events: auto;
+  z-index: 4500;
 }

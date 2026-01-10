@@ -12,9 +12,10 @@ const Navbar = ({
   onExitLive
 }) => {
   const [filterOpen, setFilterOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false); // 🍔 hamburger
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const filterRef = useRef(null);
-  const menuRef = useRef(null);
+  const menuWrapperRef = useRef(null); // ✅ NEW: wrapper ref
   const navigate = useNavigate();
 
   const categories = [
@@ -35,7 +36,7 @@ const Navbar = ({
   const activeCountryObj =
     countries.find((c) => c.code === activeCountry) || countries[0];
 
-  // 🔒 Close dropdowns on outside click
+  // 🔒 Close dropdowns on outside click (FIXED)
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (
@@ -44,10 +45,15 @@ const Navbar = ({
       ) {
         setFilterOpen(false);
       }
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+
+      if (
+        menuWrapperRef.current &&
+        !menuWrapperRef.current.contains(e.target)
+      ) {
         setMenuOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () =>
       document.removeEventListener("mousedown", handleClickOutside);
@@ -78,13 +84,56 @@ const Navbar = ({
         </div>
       ) : (
         <>
-          {/* 🍔 Hamburger (mobile only) */}
-          <button
-            className="hamburger-btn"
-            onClick={() => setMenuOpen((p) => !p)}
-          >
-            ☰
-          </button>
+          {/* 🍔 HAMBURGER + MENU WRAPPER */}
+          <div ref={menuWrapperRef} style={{ position: "relative" }}>
+            <button
+              className="hamburger-btn"
+              onClick={() => setMenuOpen((p) => !p)}
+            >
+              ☰
+            </button>
+
+            {/* 🍔 Mobile Menu */}
+            {menuOpen && (
+              <div className="mobile-menu">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      onCategoryChange(cat);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    {cat.toUpperCase()}
+                  </button>
+                ))}
+
+                <div className="filter-divider" />
+
+                <button
+                  className="live-item"
+                  onClick={() => {
+                    navigate("/live");
+                    setMenuOpen(false);
+                  }}
+                >
+                  🔴 LIVE News
+                </button>
+
+                {countries.map((c) => (
+                  <button
+                    key={c.code}
+                    onClick={() => {
+                      onCountryChange(c.code);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Desktop Categories */}
           <ul className="nav-links desktop-only">
@@ -140,47 +189,6 @@ const Navbar = ({
               </div>
             )}
           </div>
-
-          {/* 🍔 Mobile Menu */}
-          {menuOpen && (
-            <div className="mobile-menu" ref={menuRef}>
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => {
-                    onCategoryChange(cat);
-                    setMenuOpen(false);
-                  }}
-                >
-                  {cat.toUpperCase()}
-                </button>
-              ))}
-
-              <div className="filter-divider" />
-
-              <button
-                className="live-item"
-                onClick={() => {
-                  navigate("/live");
-                  setMenuOpen(false);
-                }}
-              >
-                🔴 LIVE News
-              </button>
-
-              {countries.map((c) => (
-                <button
-                  key={c.code}
-                  onClick={() => {
-                    onCountryChange(c.code);
-                    setMenuOpen(false);
-                  }}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-          )}
         </>
       )}
     </nav>
