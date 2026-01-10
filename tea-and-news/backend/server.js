@@ -23,7 +23,8 @@ const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
 const PER_SOURCE_LIMIT = 7;
 
 // ================= CACHE =================
-const cache = {}; // { category: { timestamp, articles, meta } }
+// key => `${category}_${country}`
+const cache = {};
 
 // ================= FALLBACK =================
 const fallbackPath = path.join(__dirname, "fallbackNews.json");
@@ -44,23 +45,22 @@ const normalizeArticle = (article, sourceKey) => ({
     article.image ||
     article.image_url ||
     "https://images.unsplash.com/photo-1522199710521-72d69614c702",
-  publishedAt: article.publishedAt || article.pubDate || new Date().toISOString(),
+  publishedAt:
+    article.publishedAt || article.pubDate || new Date().toISOString(),
   source: {
     name: article.source?.name || article.source_id || sourceKey
   },
   url: article.url || article.link
 });
 
-// Detect quota / rate limit errors
 const isQuotaError = (err) => {
   const msg =
     err?.response?.data?.errors ||
     err?.response?.data?.message ||
     err.message;
-  return (
-    msg &&
-    JSON.stringify(msg).toLowerCase().includes("limit")
-  );
+  return JSON.stringify(msg || "")
+    .toLowerCase()
+    .includes("limit");
 };
 
 // ================= ROUTES =================
@@ -70,25 +70,28 @@ app.get("/", (req, res) => {
 
 app.get("/api/news", async (req, res) => {
   const category = req.query.category || "technology";
+  const country = req.query.country || "us";
 
-  // 🔹 Serve from cache
+  const cacheKey = `${category}_${country}`;
+
+  // ⚡ Serve from cache
   if (
-    cache[category] &&
-    Date.now() - cache[category].timestamp < CACHE_DURATION
+    cache[cacheKey] &&
+    Date.now() - cache[cacheKey].timestamp < CACHE_DURATION
   ) {
-    console.log("⚡ Serving cached news:", category);
+    console.log("⚡ Serving cached news:", cacheKey);
     return res.json({
-      meta: { ...cache[category].meta, cached: true },
-      articles: cache[category].articles
+      meta: { ...cache[cacheKey].meta, cached: true },
+      articles: cache[cacheKey].articles
     });
   }
 
-  console.log("📰 Fetching fresh news with failover:", category);
+  console.log(`📰 Fetching news: ${category} | ${country}`);
 
   let articles = [];
   let providerUsed = null;
 
-  // ================= 1️⃣ TRY GNEWS =================
+  // ================= 1️⃣ GNEWS =================
   if (process.env.GNEWS_API_KEY) {
     try {
       console.log("➡️ Trying GNews");
@@ -98,7 +101,7 @@ app.get("/api/news", async (req, res) => {
           params: {
             category,
             lang: "en",
-            country: "us",
+            country,
             max: PER_SOURCE_LIMIT,
             apikey: process.env.GNEWS_API_KEY
           }
@@ -115,7 +118,7 @@ app.get("/api/news", async (req, res) => {
     }
   }
 
-  // ================= 2️⃣ TRY NEWSDATA =================
+  // ================= 2️⃣ NEWSDATA =================
   if (!articles.length && process.env.NEWSDATA_API_KEY) {
     try {
       console.log("➡️ Trying NewsData");
@@ -125,7 +128,7 @@ app.get("/api/news", async (req, res) => {
           params: {
             category,
             language: "en",
-            country: "us",
+            country,
             size: PER_SOURCE_LIMIT,
             apikey: process.env.NEWSDATA_API_KEY
           }
@@ -148,6 +151,7 @@ app.get("/api/news", async (req, res) => {
     return res.json({
       meta: {
         category,
+        country,
         totalArticles: fallbackData?.articles?.length || 0,
         providerUsed: "fallback",
         cached: false,
@@ -157,16 +161,17 @@ app.get("/api/news", async (req, res) => {
     });
   }
 
-  // ================= CACHE + RESPONSE =================
+  // ================= CACHE =================
   const meta = {
     category,
+    country,
     totalArticles: articles.length,
     providerUsed,
     cached: false,
     lastUpdated: new Date().toISOString()
   };
 
-  cache[category] = {
+  cache[cacheKey] = {
     timestamp: Date.now(),
     articles,
     meta

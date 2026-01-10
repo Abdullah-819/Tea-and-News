@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import NewsCard from "../components/NewsCard";
 import ClipLoader from "react-spinners/ClipLoader";
 
-const Home = ({ category }) => {
+const Home = ({ category, country }) => {
   const [allNews, setAllNews] = useState([]);
   const [visibleCount, setVisibleCount] = useState(10);
   const [loading, setLoading] = useState(true);
@@ -16,7 +16,9 @@ const Home = ({ category }) => {
       setVisibleCount(10);
 
       try {
-        const res = await fetch(`/api/news?category=${category}`);
+        const res = await fetch(
+          `/api/news?category=${category}&country=${country}`
+        );
 
         if (!res.ok) {
           throw new Error("Network error");
@@ -38,7 +40,7 @@ const Home = ({ category }) => {
     };
 
     fetchNews();
-  }, [category]);
+  }, [category, country]);
 
   // 🔄 Light page loader (NOT app loader)
   if (loading) {
@@ -69,7 +71,9 @@ const Home = ({ category }) => {
 
   return (
     <div className="home">
-      <h1>{category.toUpperCase()} News ☕📰</h1>
+      <h1>
+        {category.toLowerCase()} News {country.toUpperCase()} 
+      </h1>
 
       <div className="news-grid">
         {visibleNews.map((item, index) => (
