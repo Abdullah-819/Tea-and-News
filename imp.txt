@@ -1,0 +1,3 @@
+https://gnews.io/api/v4/top-headlines?lang=en&country=us&max=10&apikey=05f13d2a2cbe34769fc3bf9defe4ef6c
+https://tea-and-news.vercel.app/
+https://tea-and-news.vercel.app/api/news

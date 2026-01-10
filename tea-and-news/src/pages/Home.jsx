@@ -16,21 +16,17 @@ const Home = ({ category }) => {
       setVisibleCount(10);
 
       try {
-const isLocalhost =
-  window.location.hostname === "localhost" ||
-  window.location.hostname === "127.0.0.1";
+        // ✅ ALWAYS use backend API
+        const res = await fetch(`/api/news?category=${category}`);
 
-const res = await fetch(
-  isLocalhost
-    ? "/fallback.json"
-    : `/api/news?category=${category}`
-);
-
+        if (!res.ok) {
+          throw new Error("Network error");
+        }
 
         const data = await res.json();
 
-        if (!data.articles) {
-          throw new Error("No articles returned");
+        if (!data.articles || !Array.isArray(data.articles)) {
+          throw new Error("Invalid API response");
         }
 
         setAllNews(data.articles);
@@ -91,6 +87,7 @@ const res = await fetch(
           />
         ))}
       </div>
+
       {/* 🔽 Load More Button */}
       {visibleCount < allNews.length && (
         <div style={{ textAlign: "center", margin: "30px 0" }}>
@@ -109,4 +106,5 @@ const res = await fetch(
     </div>
   );
 };
+
 export default Home;
